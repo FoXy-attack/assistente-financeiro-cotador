@@ -47,7 +47,7 @@ Sem `.env`, o servidor roda com os dados locais. Com as chaves, ele cria um banc
 **Plaid** (dados fictícios de Sandbox):
 1. Em Developers → Keys, copie o *Client ID* e o *secret* de **Sandbox**.
 2. Instale o `uv`.
-3. Adicione o servidor `mcp-server-plaid`, tipo **STDIO**, com o caminho do `uvx` no comando e as variáveis de ambiente `PLAID_CLIENT_ID` e `PLAID_SECRET`.
+3. Adicione o servidor `mcp-server-plaid`, tipo **STDIO**, com o caminho do `uvx` no comando, os argumentos `["--with", "plaid-python==29.0.0", "mcp-server-plaid"]` (a versão fixada evita um erro de importação) e as variáveis de ambiente `PLAID_CLIENT_ID` e `PLAID_SECRET`.
 4. Crie um Item de teste, leia contas, saldos e transações e peça tabelas com três padrões de gasto.
 
 🔒 Nunca versione nem mostre em print o Client ID, o secret ou qualquer token.
@@ -70,7 +70,21 @@ O prompt está em [prompt-lovable.md](prompt-lovable.md), no formato OpenSpec (P
 
 Print da conversa no app publicado, sem nenhuma chave: [app-publicado.jpg](app-publicado.jpg).
 
-**Status do MCP:** a configuração dos servidores da Pluggy e da Plaid está documentada na seção 2. O app publicado não depende do MCP: ele usa dados locais (Etapa 1) e, com chaves, o backend chama a API da Plaid Sandbox direto (Etapa 2). Os prints das tabelas feitas pela IA via MCP serão adicionados a este repositório assim que os servidores forem conectados.
+**Plaid via MCP (Sandbox):** com o servidor `mcp-server-plaid` conectado ao Claude, criei um Item de teste (produto `transactions`), li 14 contas e 32 transações fictícias e pedi tabelas com três padrões de gasto. Na Plaid, valor positivo é saída.
+
+| Print | O que mostra |
+|---|---|
+| [plaid-contas.png](prints/plaid-contas.png) | contas e saldos (cartão de crédito como dívida) |
+| [plaid-gastos-por-categoria.png](prints/plaid-gastos-por-categoria.png) | padrão 1: gasto por categoria |
+| [plaid-maiores-lancamentos.png](prints/plaid-maiores-lancamentos.png) | padrão 2: maiores lançamentos |
+
+Os valores da Sandbox são inventados e vêm sem conversão para reais; tratei-os como unidades de teste. Transferências (`TRANSFER_OUT`) dominam o gasto, e por isso o app as exclui do cálculo de renda e gasto.
+
+**Pluggy via MCP:** o servidor `https://mcp.pluggy.ai/mcp` foi conectado e respondeu "o que é um Item" com a fonte `/pt/docs/connections/item` da documentação da Pluggy (o print dessa resposta ainda será adicionado).
+
+**Problema encontrado (Windows):** o `mcp-server-plaid` falhava ao iniciar com `No module named 'plaid.api'`, porque baixava uma versão nova demais da biblioteca `plaid-python`. A solução foi fixar a versão nos argumentos do servidor: `"args": ["--with", "plaid-python==29.0.0", "mcp-server-plaid"]`.
+
+O app publicado não depende do MCP: ele usa dados locais (Etapa 1) e, com chaves, o backend chama a API da Plaid Sandbox direto (Etapa 2).
 
 ## Caminho de uma pergunta
 
