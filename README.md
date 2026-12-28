@@ -80,7 +80,7 @@ Print da conversa no app publicado, sem nenhuma chave: [app-publicado.jpg](app-p
 
 Os valores da Sandbox são inventados e vêm sem conversão para reais; tratei-os como unidades de teste. Transferências (`TRANSFER_OUT`) dominam o gasto, e por isso o app as exclui do cálculo de renda e gasto.
 
-**Pluggy via MCP:** o servidor `https://mcp.pluggy.ai/mcp` foi conectado e respondeu "o que é um Item" com a fonte `/pt/docs/connections/item` da documentação da Pluggy (o print dessa resposta ainda será adicionado).
+**Pluggy via MCP:** o servidor `https://mcp.pluggy.ai/mcp` foi conectado e respondeu "o que é um Item" com a fonte [docs.pluggy.ai/pt/docs/connections/item](https://docs.pluggy.ai/pt/docs/connections/item). Resumo da resposta: um Item é a conexão de um cliente com uma instituição financeira, criada de preferência pelo Pluggy Connect Widget, com o consentimento do cliente; guarde o `itemId`. Esta etapa não tem print da conversa, só a fonte citada.
 
 **Problema encontrado (Windows):** o `mcp-server-plaid` falhava ao iniciar com `No module named 'plaid.api'`, porque baixava uma versão nova demais da biblioteca `plaid-python`. A solução foi fixar a versão nos argumentos do servidor: `"args": ["--with", "plaid-python==29.0.0", "mcp-server-plaid"]`.
 
