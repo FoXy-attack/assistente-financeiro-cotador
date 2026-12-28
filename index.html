@@ -49,9 +49,12 @@ const R = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const tabela = (cab, linhas) => "<table><tr>"+cab.map((c,i)=>`<th class="${i?'n':''}">${c}</th>`).join("")+"</tr>"+
   linhas.map(l=>"<tr>"+l.map((c,i)=>`<td class="${i?'n':''}">${c}</td>`).join("")+"</tr>").join("")+"</table>";
 let renda=0, gastos=[], totalGasto=0;
+const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function calcular(){
-  renda = -trans.filter(t=>t.v<0).reduce((s,t)=>s+t.v,0);
-  gastos = trans.filter(t=>t.v>0);
+  trans.sort((a,b)=>b.d.localeCompare(a.d)); // mais recentes primeiro (Plaid e arquivo local)
+  const uteis = trans.filter(t=>t.cat!=="Transferência"); // transferências entre contas não são renda nem gasto
+  renda = -uteis.filter(t=>t.v<0).reduce((s,t)=>s+t.v,0);
+  gastos = uteis.filter(t=>t.v>0);
   totalGasto = gastos.reduce((s,t)=>s+t.v,0);
 }
 function porCat(){
@@ -62,20 +65,21 @@ function porCat(){
 function responder(p){
   p = p.toLowerCase();
   if(/saldo|conta/.test(p) && !/cart/.test(p) || /saldo/.test(p)){
-    return "Seus saldos (fictícios):"+tabela(["Conta","Saldo"], contas.map(c=>[c.nome, c.tipo==="credit"? "− "+R(c.saldo)+" (dívida)" : R(c.saldo)]))+
+    return "Seus saldos (fictícios):"+tabela(["Conta","Saldo"], contas.map(c=>[esc(c.nome), c.tipo==="credit"? "− "+R(c.saldo)+" (dívida)" : R(c.saldo)]))+
       "\nNo cartão, o saldo é o que você deve, não dinheiro disponível.";
   }
   if(/cart/.test(p)) return "O saldo do cartão é "+R((contas.find(c=>c.tipo==="credit")||{saldo:0}).saldo)+". Aparece como dívida porque, em contas de crédito, o saldo é o valor que você deve ao banco.";
   if(/categoria|gast|onde|padr/.test(p)){
     const cats=porCat();
-    return "Gastos do período por categoria (valor positivo = saída):"+tabela(["Categoria","Total","%"],cats.map(([c,v])=>[c,R(v),(v/totalGasto*100).toFixed(0)+"%"]))+
+    return "Gastos do período por categoria (valor positivo = saída):"+tabela(["Categoria","Total","%"],cats.map(([c,v])=>[esc(c),R(v),(v/totalGasto*100).toFixed(0)+"%"]))+
       "\nTotal: "+R(totalGasto)+" · Renda: "+R(renda)+".";
   }
   if(/transa|extrato|últim|ultim/.test(p)){
-    return "Últimas transações:"+tabela(["Data","Descrição","Valor"],trans.slice().reverse().slice(0,8).map(t=>[t.d.slice(5).split("-").reverse().join("/"),t.n,(t.v>0?"− ":"+ ")+R(Math.abs(t.v))]));
+    return "Últimas transações:"+tabela(["Data","Descrição","Valor"],trans.slice(0,8).map(t=>[t.d.slice(5).split("-").reverse().join("/"),esc(t.n),(t.v>0?"− ":"+ ")+R(Math.abs(t.v))]));
   }
   if(/plano|cabe|mensalidade|sa[uú]de|contrat/.test(p)){
     const sobra = renda - totalGasto;
+    if(sobra<=0) return "Renda "+R(renda)+" − gastos "+R(totalGasto)+" = "+R(sobra)+" no período. Sem sobra livre, nenhum plano cabe no orçamento agora.\nExemplo educativo com dados fictícios. Não é recomendação financeira.";
     return "Renda "+R(renda)+" − gastos "+R(totalGasto)+" = sobra de "+R(sobra)+" no mês.\nRegra de bolso: a mensalidade não deveria passar de ~30% da sobra livre.\n"+
       tabela(["Plano","Mensal","% da sobra"],planos.map(pl=>[pl.nome,R(pl.mensal),(pl.mensal/sobra*100).toFixed(0)+"%"]))+
       "\nExemplo educativo com dados fictícios. Não é recomendação financeira.";
@@ -95,7 +99,7 @@ async function iniciar(){
   try{ d=await (await fetch("/api/dados")).json(); }
   catch(e){ d=await (await fetch("dados_ficticios.json")).json(); }
   contas=d.contas; trans=d.transacoes; fonte=d.fonte; calcular();
-  add("Olá! Sou o assistente do cotador. Uso dados <b>fictícios</b> de um banco de teste para mostrar se um plano de saúde cabe no seu orçamento. Escolha uma pergunta abaixo.<br><small>Fonte dos dados: "+fonte+"</small>","bot");
+  add("Olá! Sou o assistente do cotador. Uso dados <b>fictícios</b> de um banco de teste para mostrar se um plano de saúde cabe no seu orçamento. Escolha uma pergunta abaixo.<br><small>Fonte dos dados: "+esc(fonte)+"</small>","bot");
 }
 iniciar();
 </script>

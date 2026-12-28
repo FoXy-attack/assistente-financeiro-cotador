@@ -60,6 +60,8 @@ O prompt está em [prompt-lovable.md](prompt-lovable.md), no formato OpenSpec (P
 
 > Nota: este repositório guarda a minha versão do chat (`index.html` + `server.py`) e o prompt usado. O código gerado pelo Lovable não foi exportado para cá, porque a integração de código com o GitHub não estava disponível na conta gratuita do Lovable.
 
+**Ajustes de robustez no `index.html`** (para dados reais da Plaid Sandbox): transações ordenadas da mais recente para a mais antiga (a Plaid devolve em ordem variável), transferências entre contas fora do cálculo de renda e gasto, texto vindo da API escapado antes de entrar no HTML, e mensagem própria quando a sobra é zero ou negativa (sem dividir por zero).
+
 ## 4. Melhoria escolhida
 
 **Backend com as chaves só no servidor** (Etapa 2 da especificação): `server.py`, com reserva automática para os dados fictícios locais.
@@ -68,7 +70,7 @@ O prompt está em [prompt-lovable.md](prompt-lovable.md), no formato OpenSpec (P
 
 Print da conversa no app publicado, sem nenhuma chave: [app-publicado.jpg](app-publicado.jpg).
 
-Os prints das tabelas da Pluggy e da Plaid na IA ainda precisam ser adicionados a este repositório, depois de conectar os servidores MCP com as suas chaves.
+**Status do MCP:** a configuração dos servidores da Pluggy e da Plaid está documentada na seção 2. O app publicado não depende do MCP: ele usa dados locais (Etapa 1) e, com chaves, o backend chama a API da Plaid Sandbox direto (Etapa 2). Os prints das tabelas feitas pela IA via MCP serão adicionados a este repositório assim que os servidores forem conectados.
 
 ## Caminho de uma pergunta
 
