@@ -1,0 +1,22 @@
+{
+  "fonte": "local (fictício)",
+  "contas": [
+    {"id": "c1", "nome": "Conta corrente", "tipo": "depository", "saldo": 3250.40},
+    {"id": "c2", "nome": "Poupança", "tipo": "depository", "saldo": 8120.00},
+    {"id": "c3", "nome": "Cartão de crédito", "tipo": "credit", "saldo": 1480.75}
+  ],
+  "transacoes": [
+    {"d": "2026-12-02", "n": "Salário (fictício)", "cat": "Renda", "v": -4800, "c": "c1"},
+    {"d": "2026-12-03", "n": "Aluguel", "cat": "Moradia", "v": 1500, "c": "c1"},
+    {"d": "2026-12-05", "n": "Supermercado", "cat": "Alimentação", "v": 620.30, "c": "c3"},
+    {"d": "2026-12-07", "n": "Restaurante", "cat": "Alimentação", "v": 148.90, "c": "c3"},
+    {"d": "2026-12-09", "n": "Aplicativo de transporte", "cat": "Transporte", "v": 96.40, "c": "c3"},
+    {"d": "2026-12-10", "n": "Streaming", "cat": "Lazer", "v": 55.90, "c": "c3"},
+    {"d": "2026-12-12", "n": "Farmácia", "cat": "Saúde", "v": 187.50, "c": "c1"},
+    {"d": "2026-12-15", "n": "Conta de luz", "cat": "Moradia", "v": 210.00, "c": "c1"},
+    {"d": "2026-12-18", "n": "Consulta particular", "cat": "Saúde", "v": 350.00, "c": "c1"},
+    {"d": "2026-12-20", "n": "Combustível", "cat": "Transporte", "v": 240.00, "c": "c3"},
+    {"d": "2026-12-22", "n": "Supermercado", "cat": "Alimentação", "v": 410.60, "c": "c3"},
+    {"d": "2026-12-24", "n": "Compras de Natal", "cat": "Lazer", "v": 380.00, "c": "c3"}
+  ]
+}

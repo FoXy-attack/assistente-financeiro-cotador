@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente financeiro do cotador de planos de saúde</title>
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--main:#0b7a6b;--ink:#1c2b29;--mute:#6b7c79;--warn:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100vh}
+header{background:var(--main);color:#fff;padding:14px 16px}
+header h1{font-size:1.05rem;margin:0}
+header p{margin:2px 0 0;font-size:.8rem;opacity:.85}
+.aviso{background:var(--warn);padding:8px 16px;font-size:.8rem;border-bottom:1px solid #ecd9a0}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:min(680px,92%);padding:10px 14px;border-radius:14px;line-height:1.45;font-size:.93rem;white-space:pre-wrap}
+.bot{background:var(--card);align-self:flex-start;border:1px solid #dde6e4}
+.me{background:var(--main);color:#fff;align-self:flex-end}
+table{border-collapse:collapse;margin-top:6px;font-size:.85rem;width:100%}
+th,td{border-bottom:1px solid #e3ebe9;padding:4px 8px;text-align:left}
+td.n,th.n{text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 8px}
+.chips button{border:1px solid var(--main);background:#fff;color:var(--main);border-radius:99px;padding:6px 12px;font-size:.8rem;cursor:pointer}
+form{display:flex;gap:8px;padding:10px 16px;background:#fff;border-top:1px solid #dde6e4}
+input{flex:1;padding:10px 12px;border:1px solid #c8d5d2;border-radius:10px;font-size:1rem}
+form button{background:var(--main);color:#fff;border:0;border-radius:10px;padding:0 18px;font-size:1rem;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>Assistente financeiro · Cotador de planos de saúde</h1>
+  <p>Descubra se a mensalidade cabe no seu orçamento antes de contratar.</p>
+</header>
+<div class="aviso">⚠️ <b>Dados fictícios.</b> Banco de teste (estilo Plaid Sandbox). Nada aqui é de uma conta real nem Open Finance de verdade.</div>
+<div id="log"></div>
+<div class="chips" id="chips"></div>
+<form id="f"><input id="q" placeholder="Pergunte: saldo, gastos, plano que cabe..." autocomplete="off"><button>Enviar</button></form>
+
+<script>
+// Etapa 2: os dados vêm do backend (/api/dados), que guarda as chaves. Plaid: valor positivo = SAÍDA.
+// Se não houver backend (ex.: hospedagem estática), usa dados_ficticios.json.
+let contas=[], trans=[], fonte="";
+const planos = [
+  {nome:"Plano Essencial (enfermaria)", mensal:280},
+  {nome:"Plano Conforto (apartamento)", mensal:450},
+  {nome:"Plano Premium (rede ampla)", mensal:720}
+];
+const R = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const tabela = (cab, linhas) => "<table><tr>"+cab.map((c,i)=>`<th class="${i?'n':''}">${c}</th>`).join("")+"</tr>"+
+  linhas.map(l=>"<tr>"+l.map((c,i)=>`<td class="${i?'n':''}">${c}</td>`).join("")+"</tr>").join("")+"</table>";
+let renda=0, gastos=[], totalGasto=0;
+function calcular(){
+  renda = -trans.filter(t=>t.v<0).reduce((s,t)=>s+t.v,0);
+  gastos = trans.filter(t=>t.v>0);
+  totalGasto = gastos.reduce((s,t)=>s+t.v,0);
+}
+function porCat(){
+  const m={}; gastos.forEach(t=>m[t.cat]=(m[t.cat]||0)+t.v);
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+
+function responder(p){
+  p = p.toLowerCase();
+  if(/saldo|conta/.test(p) && !/cart/.test(p) || /saldo/.test(p)){
+    return "Seus saldos (fictícios):"+tabela(["Conta","Saldo"], contas.map(c=>[c.nome, c.tipo==="credit"? "− "+R(c.saldo)+" (dívida)" : R(c.saldo)]))+
+      "\nNo cartão, o saldo é o que você deve, não dinheiro disponível.";
+  }
+  if(/cart/.test(p)) return "O saldo do cartão é "+R((contas.find(c=>c.tipo==="credit")||{saldo:0}).saldo)+". Aparece como dívida porque, em contas de crédito, o saldo é o valor que você deve ao banco.";
+  if(/categoria|gast|onde|padr/.test(p)){
+    const cats=porCat();
+    return "Gastos do período por categoria (valor positivo = saída):"+tabela(["Categoria","Total","%"],cats.map(([c,v])=>[c,R(v),(v/totalGasto*100).toFixed(0)+"%"]))+
+      "\nTotal: "+R(totalGasto)+" · Renda: "+R(renda)+".";
+  }
+  if(/transa|extrato|últim|ultim/.test(p)){
+    return "Últimas transações:"+tabela(["Data","Descrição","Valor"],trans.slice().reverse().slice(0,8).map(t=>[t.d.slice(5).split("-").reverse().join("/"),t.n,(t.v>0?"− ":"+ ")+R(Math.abs(t.v))]));
+  }
+  if(/plano|cabe|mensalidade|sa[uú]de|contrat/.test(p)){
+    const sobra = renda - totalGasto;
+    return "Renda "+R(renda)+" − gastos "+R(totalGasto)+" = sobra de "+R(sobra)+" no mês.\nRegra de bolso: a mensalidade não deveria passar de ~30% da sobra livre.\n"+
+      tabela(["Plano","Mensal","% da sobra"],planos.map(pl=>[pl.nome,R(pl.mensal),(pl.mensal/sobra*100).toFixed(0)+"%"]))+
+      "\nExemplo educativo com dados fictícios. Não é recomendação financeira.";
+  }
+  if(/mcp|plaid|pluggy|item/.test(p)) return "Um Item (Pluggy) é a conexão de um cliente com uma instituição financeira. Neste app os dados são locais e fictícios, no formato da Plaid Sandbox. A integração real via MCP fica para a Etapa 2.";
+  return "Posso ajudar com: saldo, gastos por categoria, últimas transações e se um plano de saúde cabe no seu orçamento.";
+}
+
+const log=document.getElementById("log");
+function add(html,cls){const d=document.createElement("div");d.className="msg "+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight}
+function enviar(t){ if(!t.trim())return; add(t.replace(/</g,"&lt;"),"me"); add(responder(t),"bot"); }
+document.getElementById("f").onsubmit=e=>{e.preventDefault();const i=document.getElementById("q");enviar(i.value);i.value=""};
+["Qual é o meu saldo?","Gastos por categoria","Últimas transações","Qual plano de saúde cabe?","Por que o cartão aparece como dívida?"].forEach(t=>{
+  const b=document.createElement("button");b.textContent=t;b.onclick=()=>enviar(t);document.getElementById("chips").appendChild(b)});
+async function iniciar(){
+  let d;
+  try{ d=await (await fetch("/api/dados")).json(); }
+  catch(e){ d=await (await fetch("dados_ficticios.json")).json(); }
+  contas=d.contas; trans=d.transacoes; fonte=d.fonte; calcular();
+  add("Olá! Sou o assistente do cotador. Uso dados <b>fictícios</b> de um banco de teste para mostrar se um plano de saúde cabe no seu orçamento. Escolha uma pergunta abaixo.<br><small>Fonte dos dados: "+fonte+"</small>","bot");
+}
+iniciar();
+</script>
+</body>
+</html>
